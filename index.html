@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>SpendSmart – Financial Dashboard</title>
+  <title>SpendSmart AI – Personal Finance Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="style.css"/>
@@ -21,7 +21,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <div class="logo-mark">₹</div>
-    <span class="logo-text">Spend<strong>Smart</strong></span>
+    <span class="logo-text">Spend<strong>Smart</strong> <span class="ai-badge">AI</span></span>
   </div>
 
   <nav class="sidebar-nav">
@@ -40,6 +40,10 @@
     <button class="nav-item" data-view="recurring" onclick="switchView('recurring', this)">
       <span class="nav-icon">↻</span><span>Recurring</span>
     </button>
+    <button class="nav-item ai-nav-item" data-view="ai" onclick="switchView('ai', this)">
+      <span class="nav-icon">✦</span><span>AI Advisor</span>
+      <span class="nav-badge">NEW</span>
+    </button>
   </nav>
 
   <div class="sidebar-footer">
@@ -49,6 +53,9 @@
     <button class="export-btn" onclick="exportData()" title="Export CSV">
       ↓ Export
     </button>
+    <div class="db-status" id="db-status" title="Database status">
+      <span class="db-dot"></span><span class="db-label">IndexedDB</span>
+    </div>
   </div>
 </aside>
 
@@ -74,6 +81,13 @@
        VIEW: DASHBOARD
   ══════════════════════════════ -->
   <div class="view active" id="view-dashboard">
+
+    <!-- AI INSIGHT BANNER -->
+    <div class="ai-insight-banner" id="ai-insight-banner" style="display:none">
+      <div class="ai-insight-icon">✦</div>
+      <div class="ai-insight-text" id="ai-insight-text">Analyzing your finances…</div>
+      <button class="ai-insight-close" onclick="document.getElementById('ai-insight-banner').style.display='none'">✕</button>
+    </div>
 
     <!-- KPI CARDS -->
     <div class="kpi-grid">
@@ -108,10 +122,28 @@
       </div>
     </div>
 
+    <!-- PREDICTION CARDS -->
+    <div class="prediction-strip" id="prediction-strip" style="display:none">
+      <div class="prediction-card">
+        <div class="pred-label">🔮 Predicted Next Month Expense</div>
+        <div class="pred-value" id="pred-next-expense">—</div>
+      </div>
+      <div class="prediction-card">
+        <div class="pred-label">📈 Projected Savings (30d)</div>
+        <div class="pred-value" id="pred-savings">—</div>
+      </div>
+      <div class="prediction-card">
+        <div class="pred-label">⚠️ Budget Risk Category</div>
+        <div class="pred-value" id="pred-risk-cat">—</div>
+      </div>
+      <div class="prediction-card">
+        <div class="pred-label">🎯 Savings Goal Progress</div>
+        <div class="pred-value" id="pred-goal-progress">—</div>
+      </div>
+    </div>
+
     <!-- CHART + RECENT -->
     <div class="dashboard-grid">
-
-      <!-- 30-DAY CHART -->
       <div class="glass-card chart-card">
         <div class="card-header">
           <h3 class="card-title">30-Day Overview</h3>
@@ -124,8 +156,6 @@
           <canvas id="main-chart" height="160"></canvas>
         </div>
       </div>
-
-      <!-- RECENT TRANSACTIONS -->
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Recent</h3>
@@ -135,12 +165,10 @@
           <div class="empty-mini">No transactions yet</div>
         </div>
       </div>
-
     </div>
 
     <!-- CATEGORY PIE + TOP CATEGORIES -->
     <div class="dashboard-grid-2">
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Spending by Category</h3>
@@ -154,7 +182,6 @@
         </div>
         <div class="donut-legend" id="donut-legend"></div>
       </div>
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Top Expense Categories</h3>
@@ -163,7 +190,6 @@
           <div class="empty-mini">No expense data yet</div>
         </div>
       </div>
-
     </div>
   </div>
 
@@ -171,8 +197,6 @@
        VIEW: TRANSACTIONS
   ══════════════════════════════ -->
   <div class="view" id="view-transactions">
-
-    <!-- ADD FORM -->
     <div class="glass-card add-form-card">
       <div class="card-header">
         <h3 class="card-title">Add Transaction</h3>
@@ -181,7 +205,6 @@
           <button class="type-btn" id="btn-expense" onclick="setType('expense')">↓ Expense</button>
         </div>
       </div>
-
       <div class="form-grid">
         <div class="form-group span-2">
           <label class="form-label">Description *</label>
@@ -211,7 +234,7 @@
             <option>💵 Cash</option>
             <option>📱 UPI</option>
             <option>🏦 Net Banking</option>
-            <option>🏧 Cheque</option>
+            <option>🔁 Auto</option>
           </select>
         </div>
         <div class="form-group span-2">
@@ -229,7 +252,6 @@
       </div>
     </div>
 
-    <!-- FILTERS & SEARCH -->
     <div class="glass-card filters-card">
       <div class="filters-row">
         <div class="search-wrap">
@@ -257,7 +279,6 @@
       </div>
     </div>
 
-    <!-- TRANSACTIONS LIST -->
     <div class="glass-card">
       <div class="card-header">
         <h3 class="card-title">All Transactions</h3>
@@ -278,7 +299,6 @@
   ══════════════════════════════ -->
   <div class="view" id="view-analytics">
     <div class="analytics-grid">
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Monthly Trend</h3>
@@ -286,28 +306,24 @@
         </div>
         <canvas id="trend-chart" height="200"></canvas>
       </div>
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Income vs Expense</h3>
         </div>
         <canvas id="compare-chart" height="200"></canvas>
       </div>
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Day of Week Spending</h3>
         </div>
         <canvas id="dow-chart" height="180"></canvas>
       </div>
-
       <div class="glass-card">
         <div class="card-header">
           <h3 class="card-title">Financial Summary</h3>
         </div>
         <div class="summary-grid" id="summary-grid"></div>
       </div>
-
     </div>
   </div>
 
@@ -315,7 +331,6 @@
        VIEW: BUDGETS
   ══════════════════════════════ -->
   <div class="view" id="view-budgets">
-
     <div class="glass-card" style="margin-bottom:1.5rem;">
       <div class="card-header">
         <h3 class="card-title">Set Monthly Budget</h3>
@@ -329,7 +344,6 @@
         <button class="btn-primary" onclick="saveBudget()">Set Budget</button>
       </div>
     </div>
-
     <div class="budgets-grid" id="budgets-grid">
       <div class="empty-state"><div class="empty-icon">◉</div><p>No budgets set yet.</p><span>Set a budget above to track spending.</span></div>
     </div>
@@ -339,7 +353,6 @@
        VIEW: RECURRING
   ══════════════════════════════ -->
   <div class="view" id="view-recurring">
-
     <div class="glass-card" style="margin-bottom:1.5rem;">
       <div class="card-header">
         <h3 class="card-title">Add Recurring Transaction</h3>
@@ -385,7 +398,6 @@
         <button class="btn-primary" onclick="addRecurring()">Add Recurring</button>
       </div>
     </div>
-
     <div class="glass-card">
       <div class="card-header">
         <h3 class="card-title">Recurring Transactions</h3>
@@ -395,6 +407,77 @@
         <div class="empty-state"><div class="empty-icon">↻</div><p>No recurring transactions.</p></div>
       </div>
     </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: AI ADVISOR
+  ══════════════════════════════ -->
+  <div class="view" id="view-ai">
+
+    <!-- AI HEADER -->
+    <div class="ai-header-bar">
+      <div class="ai-header-icon">✦</div>
+      <div>
+        <div class="ai-header-title">SpendSmart AI Advisor</div>
+        <div class="ai-header-sub">Powered by Claude · Personalized to your spending data</div>
+      </div>
+      <div class="ai-model-badge">claude-sonnet-4-20250514</div>
+    </div>
+
+    <!-- AI QUICK ACTIONS -->
+    <div class="ai-quick-actions">
+      <button class="ai-quick-btn" onclick="aiQuickAction('predict')">🔮 Predict Next Month</button>
+      <button class="ai-quick-btn" onclick="aiQuickAction('save')">💡 How to Save More</button>
+      <button class="ai-quick-btn" onclick="aiQuickAction('budget')">📊 Budget Analysis</button>
+      <button class="ai-quick-btn" onclick="aiQuickAction('habits')">🧠 Spending Habits</button>
+      <button class="ai-quick-btn" onclick="aiQuickAction('invest')">📈 Investment Tips</button>
+      <button class="ai-quick-btn" onclick="aiQuickAction('risk')">⚠️ Risk Assessment</button>
+    </div>
+
+    <!-- AI PREDICTION DASHBOARD -->
+    <div class="glass-card ai-predictions-card">
+      <div class="card-header">
+        <h3 class="card-title">📊 Predictive Analytics</h3>
+        <button class="btn-ghost-sm" onclick="runPredictions()">↻ Refresh</button>
+      </div>
+      <div class="predictions-grid" id="predictions-grid">
+        <div class="pred-loading">Click Refresh to generate AI predictions based on your data</div>
+      </div>
+    </div>
+
+    <!-- AI RECOMMENDATIONS -->
+    <div class="glass-card ai-recs-card">
+      <div class="card-header">
+        <h3 class="card-title">💡 AI Recommendations</h3>
+        <button class="btn-ghost-sm" onclick="getAIRecommendations()">Generate</button>
+      </div>
+      <div class="ai-recs-list" id="ai-recs-list">
+        <div class="pred-loading">Click Generate to get personalized money-saving recommendations</div>
+      </div>
+    </div>
+
+    <!-- AI CHAT -->
+    <div class="glass-card ai-chat-card">
+      <div class="card-header">
+        <h3 class="card-title">💬 Ask AI Anything</h3>
+        <div class="ai-status-dot" id="ai-status-dot"></div>
+      </div>
+      <div class="ai-chat-messages" id="ai-chat-messages">
+        <div class="ai-msg ai-msg-assistant">
+          <div class="ai-msg-avatar">✦</div>
+          <div class="ai-msg-bubble">
+            Hello! I'm your SpendSmart AI Advisor. I have full access to your transaction history, budgets, and spending patterns. Ask me anything — predict your expenses, get saving tips, understand your habits, or plan for your financial goals!
+          </div>
+        </div>
+      </div>
+      <div class="ai-chat-input-row">
+        <input class="ai-chat-input" id="ai-chat-input" type="text" placeholder="Ask about your finances… (e.g. 'How much did I spend on food this month?')" onkeydown="if(event.key==='Enter') sendAIMessage()"/>
+        <button class="ai-send-btn" onclick="sendAIMessage()" id="ai-send-btn">
+          <span>↑</span>
+        </button>
+      </div>
+    </div>
+
   </div>
 
 </main>
