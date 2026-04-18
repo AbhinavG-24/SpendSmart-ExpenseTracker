@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SpendSmart – Financial Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ══ AMBIENT BACKGROUND ══ -->
+<div class="ambient">
+  <div class="ambient-blob blob-1"></div>
+  <div class="ambient-blob blob-2"></div>
+  <div class="ambient-blob blob-3"></div>
+</div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">₹</div>
+    <span class="logo-text">Spend<strong>Smart</strong></span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard', this)">
+      <span class="nav-icon">◈</span><span>Dashboard</span>
+    </button>
+    <button class="nav-item" data-view="transactions" onclick="switchView('transactions', this)">
+      <span class="nav-icon">⇄</span><span>Transactions</span>
+    </button>
+    <button class="nav-item" data-view="analytics" onclick="switchView('analytics', this)">
+      <span class="nav-icon">◎</span><span>Analytics</span>
+    </button>
+    <button class="nav-item" data-view="budgets" onclick="switchView('budgets', this)">
+      <span class="nav-icon">◉</span><span>Budgets</span>
+    </button>
+    <button class="nav-item" data-view="recurring" onclick="switchView('recurring', this)">
+      <span class="nav-icon">↻</span><span>Recurring</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+      <span id="theme-icon">☀</span>
+    </button>
+    <button class="export-btn" onclick="exportData()" title="Export CSV">
+      ↓ Export
+    </button>
+  </div>
+</aside>
+
+<!-- ══ MOBILE NAV TOGGLE ══ -->
+<button class="mobile-nav-toggle" id="mobile-toggle" onclick="toggleMobileNav()">☰</button>
+
+<!-- ══ MAIN CONTENT ══ -->
+<main class="main" id="main">
+
+  <!-- ══ TOP BAR ══ -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-greeting" id="greeting">Good morning</div>
+      <div class="topbar-date" id="topbar-date">Loading…</div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-clock" id="live-clock">--:--:--</div>
+      <button class="quick-add-btn" onclick="openQuickAdd()">+ Quick Add</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: DASHBOARD
+  ══════════════════════════════ -->
+  <div class="view active" id="view-dashboard">
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-balance">
+        <div class="kpi-label">Net Balance</div>
+        <div class="kpi-value" id="kpi-balance">₹0.00</div>
+        <div class="kpi-sub" id="kpi-balance-sub">No transactions yet</div>
+        <div class="kpi-sparkline" id="sparkline-balance"></div>
+      </div>
+      <div class="kpi-card kpi-income">
+        <div class="kpi-label">This Month Income</div>
+        <div class="kpi-value income-color" id="kpi-income">₹0.00</div>
+        <div class="kpi-sub" id="kpi-income-sub">0 transactions</div>
+        <div class="kpi-trend" id="income-trend"></div>
+      </div>
+      <div class="kpi-card kpi-expense">
+        <div class="kpi-label">This Month Expenses</div>
+        <div class="kpi-value expense-color" id="kpi-expense">₹0.00</div>
+        <div class="kpi-sub" id="kpi-expense-sub">0 transactions</div>
+        <div class="kpi-trend" id="expense-trend"></div>
+      </div>
+      <div class="kpi-card kpi-savings">
+        <div class="kpi-label">Savings Rate</div>
+        <div class="kpi-value savings-color" id="kpi-savings">0%</div>
+        <div class="kpi-sub" id="kpi-savings-sub">of income saved</div>
+        <div class="savings-ring-wrap">
+          <svg class="savings-ring" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill" id="savings-ring-fill"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART + RECENT -->
+    <div class="dashboard-grid">
+
+      <!-- 30-DAY CHART -->
+      <div class="glass-card chart-card">
+        <div class="card-header">
+          <h3 class="card-title">30-Day Overview</h3>
+          <div class="chart-legend">
+            <span class="legend-dot income-bg"></span>Income
+            <span class="legend-dot expense-bg" style="margin-left:.75rem;"></span>Expense
+          </div>
+        </div>
+        <div class="bar-chart-wrap">
+          <canvas id="main-chart" height="160"></canvas>
+        </div>
+      </div>
+
+      <!-- RECENT TRANSACTIONS -->
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Recent</h3>
+          <button class="see-all" onclick="switchView('transactions', document.querySelector('[data-view=transactions]'))">See all →</button>
+        </div>
+        <div class="tx-mini-list" id="recent-list">
+          <div class="empty-mini">No transactions yet</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CATEGORY PIE + TOP CATEGORIES -->
+    <div class="dashboard-grid-2">
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Spending by Category</h3>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="donut-chart" width="200" height="200"></canvas>
+          <div class="donut-center" id="donut-center">
+            <div class="donut-total" id="donut-total">₹0</div>
+            <div class="donut-label">total spent</div>
+          </div>
+        </div>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Top Expense Categories</h3>
+        </div>
+        <div class="cat-bars" id="cat-bars">
+          <div class="empty-mini">No expense data yet</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: TRANSACTIONS
+  ══════════════════════════════ -->
+  <div class="view" id="view-transactions">
+
+    <!-- ADD FORM -->
+    <div class="glass-card add-form-card">
+      <div class="card-header">
+        <h3 class="card-title">Add Transaction</h3>
+        <div class="type-toggle" id="type-toggle">
+          <button class="type-btn active income-active" id="btn-income" onclick="setType('income')">↑ Income</button>
+          <button class="type-btn" id="btn-expense" onclick="setType('expense')">↓ Expense</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group span-2">
+          <label class="form-label">Description *</label>
+          <input class="form-input" id="f-desc" type="text" placeholder="e.g. Monthly salary, Grocery run…" autocomplete="off"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount *</label>
+          <div class="amount-wrap">
+            <span class="currency-prefix">₹</span>
+            <input class="form-input" id="f-amount" type="number" placeholder="0.00" min="0.01" step="0.01"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input class="form-input" id="f-date" type="date"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-input" id="f-category">
+            <option value="">— Select —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select class="form-input" id="f-method">
+            <option>💳 Card</option>
+            <option>💵 Cash</option>
+            <option>📱 UPI</option>
+            <option>🏦 Net Banking</option>
+            <option>🏧 Cheque</option>
+          </select>
+        </div>
+        <div class="form-group span-2">
+          <label class="form-label">Note (optional)</label>
+          <input class="form-input" id="f-note" type="text" placeholder="Any extra detail…"/>
+        </div>
+        <div class="form-group span-2">
+          <label class="form-label">Tags (comma separated)</label>
+          <input class="form-input" id="f-tags" type="text" placeholder="e.g. work, family, urgent"/>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-ghost" onclick="clearForm()">Clear</button>
+        <button class="btn-primary" id="submit-btn" onclick="addTransaction()">Add Transaction</button>
+      </div>
+    </div>
+
+    <!-- FILTERS & SEARCH -->
+    <div class="glass-card filters-card">
+      <div class="filters-row">
+        <div class="search-wrap">
+          <span class="search-icon-sm">⌕</span>
+          <input class="search-input" id="tx-search" type="text" placeholder="Search transactions…" oninput="renderTransactions()"/>
+        </div>
+        <div class="filter-group">
+          <select class="filter-select" id="filter-type" onchange="renderTransactions()">
+            <option value="all">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+          <select class="filter-select" id="filter-cat" onchange="renderTransactions()">
+            <option value="all">All Categories</option>
+          </select>
+          <select class="filter-select" id="filter-period" onchange="renderTransactions()">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="year">This Year</option>
+          </select>
+          <button class="btn-ghost-sm" onclick="clearAllFilters()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS LIST -->
+    <div class="glass-card">
+      <div class="card-header">
+        <h3 class="card-title">All Transactions</h3>
+        <span class="tx-count" id="tx-count">0 records</span>
+      </div>
+      <div class="tx-full-list" id="tx-full-list">
+        <div class="empty-state">
+          <div class="empty-icon">◈</div>
+          <p>No transactions found.</p>
+          <span>Add your first transaction above.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: ANALYTICS
+  ══════════════════════════════ -->
+  <div class="view" id="view-analytics">
+    <div class="analytics-grid">
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Monthly Trend</h3>
+          <select class="filter-select" id="trend-year" onchange="renderAnalytics()"></select>
+        </div>
+        <canvas id="trend-chart" height="200"></canvas>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Income vs Expense</h3>
+        </div>
+        <canvas id="compare-chart" height="200"></canvas>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Day of Week Spending</h3>
+        </div>
+        <canvas id="dow-chart" height="180"></canvas>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <h3 class="card-title">Financial Summary</h3>
+        </div>
+        <div class="summary-grid" id="summary-grid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: BUDGETS
+  ══════════════════════════════ -->
+  <div class="view" id="view-budgets">
+
+    <div class="glass-card" style="margin-bottom:1.5rem;">
+      <div class="card-header">
+        <h3 class="card-title">Set Monthly Budget</h3>
+      </div>
+      <div class="budget-form-row">
+        <select class="form-input" id="budget-cat" style="flex:1"></select>
+        <div class="amount-wrap" style="flex:1">
+          <span class="currency-prefix">₹</span>
+          <input class="form-input" id="budget-amount" type="number" placeholder="Budget amount" min="1"/>
+        </div>
+        <button class="btn-primary" onclick="saveBudget()">Set Budget</button>
+      </div>
+    </div>
+
+    <div class="budgets-grid" id="budgets-grid">
+      <div class="empty-state"><div class="empty-icon">◉</div><p>No budgets set yet.</p><span>Set a budget above to track spending.</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       VIEW: RECURRING
+  ══════════════════════════════ -->
+  <div class="view" id="view-recurring">
+
+    <div class="glass-card" style="margin-bottom:1.5rem;">
+      <div class="card-header">
+        <h3 class="card-title">Add Recurring Transaction</h3>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="r-desc" type="text" placeholder="e.g. Netflix, EMI, Rent…"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount</label>
+          <div class="amount-wrap">
+            <span class="currency-prefix">₹</span>
+            <input class="form-input" id="r-amount" type="number" placeholder="0.00" min="1"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-input" id="r-type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frequency</label>
+          <select class="form-input" id="r-freq">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-input" id="r-category"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Next Due Date</label>
+          <input class="form-input" id="r-date" type="date"/>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="addRecurring()">Add Recurring</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-header">
+        <h3 class="card-title">Recurring Transactions</h3>
+        <button class="btn-ghost-sm" onclick="applyDueRecurring()">↻ Apply Due</button>
+      </div>
+      <div id="recurring-list">
+        <div class="empty-state"><div class="empty-icon">↻</div><p>No recurring transactions.</p></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ QUICK ADD MODAL ══ -->
+<div class="modal-overlay" id="quick-modal">
+  <div class="modal glass-card">
+    <div class="modal-header">
+      <h3>Quick Add</h3>
+      <button class="modal-close" onclick="closeQuickAdd()">✕</button>
+    </div>
+    <div class="quick-type-toggle">
+      <button class="type-btn active income-active" id="q-btn-income" onclick="setQuickType('income')">↑ Income</button>
+      <button class="type-btn" id="q-btn-expense" onclick="setQuickType('expense')">↓ Expense</button>
+    </div>
+    <input class="form-input" id="q-desc" type="text" placeholder="Description" style="margin-bottom:.75rem;"/>
+    <div class="amount-wrap" style="margin-bottom:.75rem;">
+      <span class="currency-prefix">₹</span>
+      <input class="form-input" id="q-amount" type="number" placeholder="Amount" min="0.01"/>
+    </div>
+    <select class="form-input" id="q-category" style="margin-bottom:1rem;"></select>
+    <button class="btn-primary" style="width:100%;" onclick="quickAdd()">Add</button>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
